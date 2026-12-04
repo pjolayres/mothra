@@ -12,6 +12,7 @@ test('backup holds everything except the token, and restores on a fresh phone', 
   await page.getByLabel('Paid from').selectOption({ label: 'My Savings' });
   await page.getByLabel('Description').fill('Monthly rent');
   await page.getByRole('button', { name: 'Save template' }).click();
+  await expect(page.locator('.tile', { hasText: 'Rent' })).toBeVisible(); // saved and back home
 
   await page.goto('./#/settings');
   const download = page.waitForEvent('download');
