@@ -12,6 +12,8 @@ PW_CHANNEL=chrome npm run test:e2e  # same, using an installed Chrome
 npm run serve                     # app at http://localhost:4173/mothra/, fake API (token: test-token)
 npm run samples [-- name]         # render test/samples/*.html → test/fixtures/images/*.png
 npm run ocr -- <image> [...]      # OCR like the phone does → test/fixtures/ocr/<name>.json
+npm run screens [-- <regex>]      # screenshot every screen and state → design/handover/screens/*.png
+                                  #   (PW_EXECUTABLE=/path/to/chromium if Playwright's own browser isn't installed)
 ```
 
 ## Layout
@@ -34,6 +36,7 @@ test/unit/              node:test; fixtures in test/fixtures/ocr/*.json
 test/e2e/               Playwright specs; images in test/fixtures/images/*.png
 test/samples/           synthetic screens (fake data) that become the fixtures
 test/mock-firefly/      fake Firefly API: :4173 (same origin) and :4174 (other origin, with CORS)
+design/handover/        design handover of the current UI: README.md (features, screens, tokens, constraints) + screenshots
 .claude/skills/         project skills (add-screenshot-format)
 ```
 

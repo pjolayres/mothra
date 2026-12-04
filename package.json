@@ -11,7 +11,8 @@
     "test:all": "npm test && npm run test:e2e",
     "serve": "node test/mock-firefly/server.js",
     "ocr": "node test/tools/ocr-to-fixture.js",
-    "samples": "node test/tools/render-samples.js"
+    "samples": "node test/tools/render-samples.js",
+    "screens": "node test/tools/capture-screens.js"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
