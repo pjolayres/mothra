@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recognize, buildDrafts, rank, PROFILES, FALLBACK, MIN_SCORE, profileById } from '../../app/js/recognition/index.js';
+import { recognize, buildDrafts, rank, PROFILES, FALLBACK, MIN_SCORE, profileById } from '../../docs/js/recognition/index.js';
 import { page, ctx } from './helpers.js';
 
 test('every profile follows the contract and has a unique id', () => {

@@ -8,8 +8,8 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
-import { wordsFromTesseract, groupLines } from '../../app/js/recognition/lines.js';
-import { OCR_PARAMS } from '../../app/js/ocr-params.js';
+import { wordsFromTesseract, groupLines } from '../../docs/js/recognition/lines.js';
+import { OCR_PARAMS } from '../../docs/js/ocr-params.js';
 
 const require = createRequire(import.meta.url);
 const { createWorker, OEM } = require('tesseract.js');
@@ -33,7 +33,7 @@ const outIdx = args.indexOf('--out-dir');
 const outDir = outIdx >= 0 ? args.splice(outIdx, 2)[1] : path.join(root, 'test/fixtures/ocr');
 if (!args.length) { console.log('usage: npm run ocr -- <image> [...] [--out-dir dir]'); process.exit(1); }
 
-const worker = await createWorker('eng', OEM.LSTM_ONLY, { langPath: path.join(root, 'app/vendor/tesseract'), cacheMethod: 'none' });
+const worker = await createWorker('eng', OEM.LSTM_ONLY, { langPath: path.join(root, 'docs/vendor/tesseract'), cacheMethod: 'none' });
 await worker.setParameters(OCR_PARAMS);
 for (const f of args) {
   const { data } = await worker.recognize(f, {}, { blocks: true });

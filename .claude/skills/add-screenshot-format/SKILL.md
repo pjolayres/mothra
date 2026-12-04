@@ -5,10 +5,10 @@ description: Add support for a new kind of screenshot (a new app, or another scr
 
 # Add a screenshot format
 
-Recognition lives in `app/js/recognition/`. Each supported screen is a
+Recognition lives in `docs/js/recognition/`. Each supported screen is a
 **profile** (`profiles/<app>-<format>.js`); `index.js` scores every profile on
 each screenshot and the best score ≥ `MIN_SCORE` (0.5) wins. Read
-`app/js/recognition/index.js` first. It documents the profile contract.
+`docs/js/recognition/index.js` first. It documents the profile contract.
 
 ## 1. Look at real samples, privately
 
@@ -45,7 +45,7 @@ each screenshot and the best score ≥ `MIN_SCORE` (0.5) wins. Read
 
 ## 3. Write the profile
 
-`app/js/recognition/profiles/<app>-<format>.js` exports an object with `id`,
+`docs/js/recognition/profiles/<app>-<format>.js` exports an object with `id`,
 `app`, `format`, optional `shop` and `help` (one line for the Scan screen),
 and these functions:
 
@@ -64,7 +64,7 @@ and these functions:
 
 Then:
 - add it to `PROFILES` in `recognition/index.js`;
-- add the new file(s) to `SHELL_FILES` in `app/sw.js` (a unit test checks this).
+- add the new file(s) to `SHELL_FILES` in `docs/sw.js` (a unit test checks this).
 
 ## 4. Test with synthetic screenshots
 

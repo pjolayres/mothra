@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPayload, validateModel, explodeDraft, modelFromSplits, matchOwnAccount, cleanCounterparty } from '../../app/js/drafts.js';
-import { recognize, buildDrafts } from '../../app/js/recognition/index.js';
+import { buildPayload, validateModel, explodeDraft, modelFromSplits, matchOwnAccount, cleanCounterparty } from '../../docs/js/drafts.js';
+import { recognize, buildDrafts } from '../../docs/js/recognition/index.js';
 import { page, ctx, REF } from './helpers.js';
 
 process.env.TZ = 'Asia/Manila';

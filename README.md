@@ -47,9 +47,11 @@ Optional: in **Settings → Offline**, tap **Download OCR engine** (about 7 MB) 
 
 ## Host it yourself (optional)
 
-The `app/` folder is the whole site, with no build step. Serve it from any HTTPS address, for example `https://firefly.example.com/mothra/` behind the reverse proxy that already serves Firefly. Serving it from the same domain also avoids CORS completely.
+The `docs/` folder is the whole site (it's the app, not documentation), with no build step. Serve it from any HTTPS address, for example `https://firefly.example.com/mothra/` behind the reverse proxy that already serves Firefly. Serving it from the same domain also avoids CORS completely.
 
 ## Development
+
+GitHub Pages publishes the `docs/` folder of `main` (Settings → Pages → Deploy from a branch → `main` / `/docs`). Installed apps notice changes on their own and offer **Update**.
 
 See [CLAUDE.md](CLAUDE.md) for the layout, commands and rules. In short:
 

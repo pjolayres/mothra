@@ -9,7 +9,7 @@ import { recognize, buildDrafts, PROFILES, FALLBACK, profileLabel } from './reco
 import { SHOPS } from './recognition/shops.js';
 import { saveToken, loadToken, clearToken, tokenInfo, isSupported as secureSupported } from './secure-store.js';
 import { makeBackup, restoreBackup, backupFileName } from './backup.js';
-import { VERSION, BUILD } from './version.js';
+import { VERSION } from './version.js';
 import { icon } from './icons.js';
 
 const DEFAULT_SETTINGS = {
@@ -799,7 +799,7 @@ function viewSettings() {
           Object.assign(S, { conn: null, api: null, settings: { ...DEFAULT_SETTINGS }, ref: { accounts: [], categories: [], budgets: [], tags: [], fetchedAt: 0 }, aliases: [], templates: [], recent: [], outboxCount: 0, scan: null });
           go('#/setup');
         } }, 'Clear this phone'))),
-    h('p', { class: 'muted small center' }, `Mothra ${VERSION}${BUILD !== 'dev' ? ` (${BUILD})` : ''} · `, h('a', { href: 'https://github.com/pjolayres/mothra', target: '_blank', rel: 'noopener' }, 'source')));
+    h('p', { class: 'muted small center' }, `Mothra ${VERSION} · `, h('a', { href: 'https://github.com/pjolayres/mothra', target: '_blank', rel: 'noopener' }, 'source')));
 }
 
 function editAlias(a) {
@@ -879,23 +879,33 @@ function viewOutbox(params) {
 
 // ---------------------------------------------------------- service worker
 
+// Updates: the service worker re-checks the app's files when the app starts
+// or returns to the foreground, and says UPDATE_READY once a complete new copy
+// is downloaded (see the top of sw.js).
 function registerSW() {
   if (!('serviceWorker' in navigator)) return;
-  let updateRequested = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    // Only reload when the user asked for the update (not on the very first install).
-    if (!updateRequested) return;
-    updateRequested = false;
-    location.reload();
+  let offered = false;
+  const sw = navigator.serviceWorker;
+  sw.addEventListener('message', (e) => {
+    if (e.data?.type === 'UPDATE_READY' && !offered) {
+      offered = true;
+      toast('A new version of Mothra is ready.', { action: 'Update', ms: 15000, onAction: () => sw.controller?.postMessage({ type: 'APPLY_UPDATE' }) });
+    }
+    if (e.data?.type === 'UPDATE_APPLIED') location.reload();
   });
-  navigator.serviceWorker.register('./sw.js').then((reg) => {
-    const offer = (w) => toast('A new version is ready.', { action: 'Update', onAction: () => { updateRequested = true; w.postMessage('SKIP_WAITING'); }, ms: 15000 });
-    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
-    reg.addEventListener('updatefound', () => {
-      const w = reg.installing;
-      w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); });
+  let lastCheck = 0;
+  const check = () => {
+    if (!navigator.onLine || Date.now() - lastCheck < 60_000) return;
+    lastCheck = Date.now();
+    sw.controller?.postMessage({ type: 'CHECK_UPDATE' });
+  };
+  sw.register('./sw.js').then((reg) => {
+    sw.ready.then(check);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      reg.update().catch(() => {}); // picks up a changed sw.js
+      check(); // picks up changed app files
     });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => { /* http or unsupported: app still works online */ });
 }
 

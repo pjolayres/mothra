@@ -3,16 +3,18 @@
 //   API:  http://localhost:4173/api/v1    (same origin)  and
 //         http://localhost:4174/api/v1    (other origin, with CORS like Firefly III)
 // Token: test-token.  GET /__log shows what the app sent; GET /__reset clears it.
+// POST /__override?path=js/version.js (body = new content) simulates a new deploy of one file.
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
-const APP = path.join(ROOT, 'app');
+const APP = path.join(ROOT, 'docs'); // the published site
 const PORT = +process.env.PORT || 4173;
 const API_PORT = +process.env.API_PORT || 4174; // a second origin, like firefly.example.com vs. github.io
 const TOKEN = 'test-token';
 const log = [];
+const overrides = new Map(); // site path → replacement content
 let nextId = 100;
 let nextJournal = 500;
 
@@ -60,7 +62,11 @@ async function handle(req, res) {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
   if (url.pathname === '/__log') return send(res, 200, log);
-  if (url.pathname === '/__reset') { log.length = 0; groups.length = 0; return send(res, 200, { ok: true }); }
+  if (url.pathname === '/__reset') { log.length = 0; groups.length = 0; overrides.clear(); return send(res, 200, { ok: true }); }
+  if (url.pathname === '/__override' && req.method === 'POST') {
+    overrides.set(url.searchParams.get('path'), (await body(req)).toString());
+    return send(res, 200, { ok: true });
+  }
 
   if (url.pathname.startsWith('/api/v1/')) {
     if (req.headers.authorization !== `Bearer ${TOKEN}`) return send(res, 401, { message: 'Unauthenticated.' });
@@ -132,7 +138,12 @@ async function handle(req, res) {
 
   if (url.pathname === '/' || url.pathname === '/mothra') { res.writeHead(302, { Location: '/mothra/' }); return res.end(); }
   if (url.pathname.startsWith('/mothra/')) {
-    let f = path.join(APP, decodeURIComponent(url.pathname.slice('/mothra/'.length)));
+    const rel = decodeURIComponent(url.pathname.slice('/mothra/'.length));
+    if (overrides.has(rel)) {
+      res.writeHead(200, { 'Content-Type': types[path.extname(rel)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+      return res.end(overrides.get(rel));
+    }
+    let f = path.join(APP, rel);
     if (f.endsWith('/') || f === APP) f = path.join(f, 'index.html');
     if (!f.startsWith(APP) || !fs.existsSync(f)) { res.writeHead(404); return res.end('not found'); }
     res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });

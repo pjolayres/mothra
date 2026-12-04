@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toNumber, findAmounts, parseDateTime, cleanName, cleanTitle } from '../../app/js/recognition/text.js';
-import { evalAmount } from '../../app/js/util.js';
+import { toNumber, findAmounts, parseDateTime, cleanName, cleanTitle } from '../../docs/js/recognition/text.js';
+import { evalAmount } from '../../docs/js/util.js';
 
 test('toNumber reads peso amounts, including OCR comma/period mix-ups', () => {
   assert.equal(toNumber('2,700'), 2700);
