@@ -21,8 +21,9 @@ docs/                   THE APP (not documentation): the published site, no buil
   index.html            shell + Content-Security-Policy
   sw.js                 service worker: app-shell cache + update check, OCR engine cache, Android share target
   js/app.js             screens (hash router: #/, #/new, #/scan, #/template, #/settings, #/outbox, #/setup)
-  js/form.js            transaction form (new, template, scanned draft)
-  js/drafts.js          form model ⇄ Firefly payload, validation, alias/account matching
+  js/form.js            transaction form (new, template, scanned draft), laid out like Firefly's
+  js/tag-input.js       tag picker: chips plus a list of matching tags
+  js/drafts.js          form model ⇄ Firefly payload, validation, alias/account matching, account dropdown groups
   js/api.js             Firefly III API v1 client
   js/db.js              IndexedDB (stores: kv, templates, outbox, shared)
   js/secure-store.js    token encryption (non-extractable AES-GCM key)
@@ -54,6 +55,7 @@ test/mock-firefly/      fake Firefly API: :4173 (same origin) and :4174 (other o
 - **Privacy:** the repo is public. Never commit real screenshots, OCR of them, real account names or numbers, or confirmation numbers. Real samples go in `test/fixtures/private/` (git-ignored). Committed fixtures come from `test/samples/` with fake data.
 - **Local data:** everything the user creates lives on the phone (templates, aliases, settings, cached accounts/categories/budgets/tags, outbox). When adding a new kind of stored data, add it to `backup.js` too and extend `test/e2e/backup.spec.js`.
 - **Firefly API:** use `/api/v1` with `Authorization: Bearer`. Withdrawals need one source for all splits, deposits one destination, transfers both. Asset → liability is a withdrawal; asset ↔ asset is a transfer. Firefly 6.7 sends CORS headers for `api/*` by default.
+- **Transaction form:** keep it close to Firefly III's own form so the two feel the same: split tabs, then the cards "Basic transaction information", "Amount information", "Meta information" (budget, subscription and piggy bank folded under a toggle) and "Extra information". Account and payee pickers are native `<select>`s built from `accountGroups()`, which lists `settings.favoriteAccounts` first. The amount is in the account's currency (else Firefly's default, `ref.defaultCurrency`); a split may add `foreignAmount`/`foreignCurrency`. Stored models predate some fields, so read split fields with `|| ''`.
 - **UI copy:** short, plain, second person. Say what happened and what to do next.
 - Tesseract.js is vendored in `docs/vendor/tesseract/` (v7, English `best_int` data). If you upgrade it, update the devDependency to the same version, re-copy the files from `node_modules/tesseract.js/dist`, `tesseract.js-core` (`*-lstm.wasm.js`) and `@tesseract.js-data/eng`, and rename the OCR cache in `sw.js`.
 

@@ -61,12 +61,24 @@ export class Firefly {
   user() { return this.request('/about/user'); }
 
   async fetchRef() {
-    const [accounts, categories, budgets, tags] = await Promise.all([
+    const [accounts, categories, budgets, tags, currencies, bills, piggyBanks] = await Promise.all([
       this.all('/accounts?type=all'),
       this.all('/categories'),
       this.all('/budgets'),
       this.all('/tags').catch(() => []),
+      this.all('/currencies').catch(() => []),
+      this.all('/bills').catch(() => []),
+      this.all('/piggy-banks').catch(() => []),
     ]);
+    // Firefly 6.3+ marks its default currency as "primary"; older versions say "default".
+    const primary = currencies.find((c) => c.attributes.primary || c.attributes.default);
+    let defaultCurrency = primary?.attributes.code || null;
+    if (!defaultCurrency) {
+      for (const p of ['/currencies/primary', '/currencies/default']) {
+        try { defaultCurrency = (await this.request(p))?.data?.attributes?.code || null; } catch { /* try the next one */ }
+        if (defaultCurrency) break;
+      }
+    }
     const kind = (a) => {
       const t = (a.attributes.type || '').toLowerCase();
       if (t === 'asset') return 'asset';
@@ -93,6 +105,13 @@ export class Firefly {
       categories: categories.map((c) => c.attributes.name).sort((a, b) => a.localeCompare(b)),
       budgets: budgets.filter((b) => b.attributes.active !== false).map((b) => ({ id: String(b.id), name: b.attributes.name })),
       tags: tags.map((t) => t.attributes.tag).filter(Boolean).sort((a, b) => a.localeCompare(b)),
+      defaultCurrency,
+      currencies: currencies
+        .filter((c) => c.attributes.enabled !== false)
+        .map((c) => ({ code: c.attributes.code, name: c.attributes.name, symbol: c.attributes.symbol, decimals: c.attributes.decimal_places ?? 2 }))
+        .sort((a, b) => a.code.localeCompare(b.code)),
+      bills: bills.filter((b) => b.attributes.active !== false).map((b) => ({ id: String(b.id), name: b.attributes.name })),
+      piggyBanks: piggyBanks.filter((p) => p.attributes.active !== false).map((p) => ({ id: String(p.id), name: p.attributes.name })),
     };
   }
 

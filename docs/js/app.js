@@ -4,7 +4,7 @@ import { h, $, uid, clone, toast, fmtMoney, fmtDate, nowLocal, confirmDialog, sh
 import { kv, templates as tplDb, outbox as outDb, shared as sharedDb, wipeAll } from './db.js';
 import { Firefly, NetworkError, ApiError } from './api.js';
 import { transactionForm } from './form.js';
-import { emptyModel, buildPayload, validateModel, modelFromSplits, explodeDraft, cleanCounterparty, OWN } from './drafts.js';
+import { emptyModel, buildPayload, validateModel, modelFromSplits, explodeDraft, cleanCounterparty, accountGroups, accountCurrency, OWN } from './drafts.js';
 import { recognize, buildDrafts, PROFILES, FALLBACK, profileLabel } from './recognition/index.js';
 import { SHOPS } from './recognition/shops.js';
 import { saveToken, loadToken, clearToken, tokenInfo, isSupported as secureSupported } from './secure-store.js';
@@ -17,6 +17,7 @@ const DEFAULT_SETTINGS = {
   applyRules: true,
   dupCheck: true,
   attachScreenshots: false,
+  favoriteAccounts: [], // account ids listed first in every account dropdown, in this order
   shops: {}, // per-shop scan settings, keyed by recognition/shops.js ids
 };
 
@@ -58,7 +59,7 @@ async function boot() {
 
   if (S.api) navigator.storage?.persist?.().catch(() => {}); // ask the browser not to evict our data
   if (S.api && navigator.onLine) {
-    if (Date.now() - (S.ref.fetchedAt || 0) > 6 * 3600e3) refreshRef({ quiet: true });
+    if (Date.now() - (S.ref.fetchedAt || 0) > 6 * 3600e3 || !S.ref.currencies) refreshRef({ quiet: true });
     refreshRecent();
     flushOutbox();
   }
@@ -201,7 +202,7 @@ async function submitModel(model, { attachments = [] } = {}) {
 
 function summarize(model) {
   const total = model.splits.reduce((s, x) => s + (evalAmount(x.amount) || 0), 0);
-  const cur = S.ref.accounts.find((a) => a.id === model.accountId)?.currency || 'PHP';
+  const cur = accountCurrency(S.ref, model.accountId);
   const title = model.splits.length > 1 ? (model.title || model.splits[0].description) : model.splits[0].description;
   return `${title} · ${fmtMoney(total, cur)}`;
 }
@@ -257,7 +258,7 @@ function viewHome() {
       h('span', { class: 'tile-emoji' }, t.emoji || '•'),
       h('span', { class: 'tile-name' }, t.name),
       h('span', { class: 'tile-amt' }, t.oneTap ? h('span', { class: 'tile-bolt', title: 'One-tap save' }, icon('bolt', 12)) : null,
-        total != null ? fmtMoney(total, S.ref.accounts.find((a) => a.id === t.model.accountId)?.currency || 'PHP') : 'enter amount')),
+        total != null ? fmtMoney(total, accountCurrency(S.ref, t.model.accountId)) : 'enter amount')),
       h('button', { class: 'tile-more', 'aria-label': `Options for ${t.name}`, onclick: openMenu }, icon('more', 18)));
   });
 
@@ -354,7 +355,7 @@ function viewNew(params) {
     if (t) { model = { ...clone(t.model), date: nowLocal(), meta: null }; title = `${t.emoji || ''} ${t.name}`.trim(); }
   } else if (params.get('r')) {
     const g = S.recent.find((x) => x.id === params.get('r'));
-    if (g) { model = { ...modelFromSplits(g.splits, g.title), date: nowLocal() }; title = 'Repeat transaction'; }
+    if (g) { model = { ...modelFromSplits(g.splits, g.title, S.ref), date: nowLocal() }; title = 'Repeat transaction'; }
   } else if (params.has('d') && S.scan) {
     draftIndex = +params.get('d');
     const d = S.scan.drafts[draftIndex];
@@ -370,12 +371,12 @@ function viewNew(params) {
 
   const holder = h('div');
   const form = transactionForm({
-    model, ref: S.ref, mode, extras, recentDescriptions: recentDescriptions(), suggest: suggestFor,
+    model, ref: S.ref, mode, extras, recentDescriptions: recentDescriptions(), suggest: suggestFor, favorites: S.settings.favoriteAccounts,
     onSaveAsTemplate: (m) => { S.pendingTemplate = m; go('#/template?from=form'); },
     onSubmit: async (m, ext) => {
       if (draftIndex != null) S.scan.drafts[draftIndex].model = m; // keep edits if save fails
-      const attachments = ext.attach ? attachPages.map((i) => S.scan.pages[i]).filter(Boolean).map((p) => ({ blob: p.file, name: p.file.name || `screenshot-${p.idx + 1}.jpg` })) : [];
-      const r = await submitModel(m, { attachments });
+      const screenshots = ext.attach ? attachPages.map((i) => S.scan.pages[i]).filter(Boolean).map((p) => ({ blob: p.file, name: p.file.name || `screenshot-${p.idx + 1}.jpg` })) : [];
+      const r = await submitModel(m, { attachments: [...screenshots, ...fileAttachments(ext.files)] });
       if (r.cancelled) return;
       if (ext.remember && extras.payeeRaw) rememberPayee(extras.payeeRaw, m);
       toast(r.saved ? `Saved: ${summarize(m)}` : `Offline: kept on this phone, will send later`);
@@ -389,6 +390,11 @@ function viewNew(params) {
   });
   holder.append(form.el);
   return page(title, { back }, holder);
+}
+
+// Files picked under "Extra information" in the form.
+function fileAttachments(files = []) {
+  return files.map((f) => ({ blob: f, name: f.name || 'attachment' }));
 }
 
 function rememberPayee(payeeRaw, m) {
@@ -500,7 +506,7 @@ function viewScan(params) {
   const drafts = sc.drafts.map((d, i) => {
     const m = d.model;
     const total = m.splits.reduce((s, x) => s + (evalAmount(x.amount) || 0), 0);
-    const cur = S.ref.accounts.find((a) => a.id === m.accountId)?.currency || 'PHP';
+    const cur = accountCurrency(S.ref, m.accountId);
     return h('div', { class: `card draft ${d.saved ? 'saved' : ''}` },
       h('div', { class: 'row between' },
         h('div', null, h('div', { class: 'draft-label' }, m.meta?.label || 'Scan'), h('div', { class: 'muted small' }, `${m.splits.length} split${m.splits.length === 1 ? '' : 's'} · ${m.date.replace('T', ' ')}`)),
@@ -568,7 +574,7 @@ function viewTemplateEdit(params) {
     if (existing) { model = clone(existing.model); tplMeta = { name: existing.name, emoji: existing.emoji, oneTap: !!existing.oneTap }; }
   } else if (params.get('r')) {
     const g = S.recent.find((x) => x.id === params.get('r'));
-    if (g) { model = modelFromSplits(g.splits, g.title); tplMeta.name = g.splits.length > 1 ? (g.title || '') : g.splits[0].description; }
+    if (g) { model = modelFromSplits(g.splits, g.title, S.ref); tplMeta.name = g.splits.length > 1 ? (g.title || '') : g.splits[0].description; }
   } else if (params.get('from') === 'form' && S.pendingTemplate) {
     model = S.pendingTemplate;
     tplMeta.name = model.splits[0]?.description || '';
@@ -579,7 +585,7 @@ function viewTemplateEdit(params) {
   for (const s of model.splits) delete s._store;
 
   const form = transactionForm({
-    model, ref: S.ref, mode: 'template', template: tplMeta, recentDescriptions: recentDescriptions(), suggest: suggestFor,
+    model, ref: S.ref, mode: 'template', template: tplMeta, recentDescriptions: recentDescriptions(), suggest: suggestFor, favorites: S.settings.favoriteAccounts,
     onSubmit: async (m, ext) => {
       const t = {
         id: existing?.id || uid(),
@@ -719,10 +725,10 @@ function viewSetup() {
 function viewSettings() {
   const st = S.settings;
   st.shops ||= {};
-  const own = S.ref.accounts.filter((a) => a.active && OWN.includes(a.type));
   const acctSelect = (value, onChange, placeholder = 'None') => {
     const sel = h('select', { onchange: (e) => onChange(e.target.value) },
-      h('option', { value: '' }, placeholder), own.map((a) => h('option', { value: a.id }, a.name)));
+      h('option', { value: '' }, placeholder),
+      accountGroups(S.ref, OWN, st.favoriteAccounts).map((g) => h('optgroup', { label: g.label }, g.accounts.map((a) => h('option', { value: a.id }, a.name)))));
     sel.value = value || '';
     return sel;
   };
@@ -771,6 +777,7 @@ function viewSettings() {
       toggle('applyRules', 'Run my Firefly rules', 'Firefly applies your rules to everything saved from this app.'),
       toggle('dupCheck', 'Block duplicates', 'Firefly refuses exact duplicates, and scans with a reference number are checked first.'),
       toggle('attachScreenshots', 'Attach screenshots by default', 'Upload the scanned image to the transaction.')),
+    favoritesCard(),
     Object.entries(SHOPS).map(([id, shop]) => shopSection(id, shop)),
     h('section', { class: 'card' },
       h('div', { class: 'row between' }, h('h3', null, 'Payee aliases'), h('button', { class: 'btn ghost sm', onclick: () => editAlias(null) }, icon('plus', 16), 'Add')),
@@ -800,6 +807,39 @@ function viewSettings() {
           go('#/setup');
         } }, 'Clear this phone'))),
     h('p', { class: 'muted small center' }, `Mothra ${VERSION} · `, h('a', { href: 'https://github.com/pjolayres/mothra', target: '_blank', rel: 'noopener' }, 'source')));
+}
+
+// Favorite accounts are listed first wherever you pick an account or payee.
+function favoritesCard() {
+  const st = S.settings;
+  const kinds = [['asset', 'Asset accounts'], ['liability', 'Liabilities'], ['expense', 'Expense accounts'], ['revenue', 'Revenue accounts']];
+  const save = async (ids) => {
+    st.favoriteAccounts = ids;
+    await saveSettings();
+    card.replaceWith(favoritesCard()); // redraw in place, without jumping to the top
+  };
+  const card = h('section', { class: 'card', id: 'favorites' },
+    h('h3', null, 'Favorite accounts'),
+    h('p', { class: 'muted small' }, 'Favorites are listed first when you pick an account or payee, in the order you add them.'),
+    !S.ref.accounts.length ? h('p', { class: 'muted small' }, 'Load your accounts first.') : null,
+    kinds.map(([type, label]) => {
+      const list = S.ref.accounts.filter((a) => a.active && a.type === type);
+      if (!list.length) return null;
+      const favs = (st.favoriteAccounts || []).map((id) => list.find((a) => a.id === id)).filter(Boolean);
+      const others = list.filter((a) => !favs.includes(a)).sort((a, b) => a.name.localeCompare(b.name));
+      return h('div', { class: 'fav-group' },
+        h('div', { class: 'field-label' }, label),
+        favs.length ? h('ul', { class: 'fav-list' }, favs.map((a) => h('li', null,
+          h('span', { class: 'fav-name' }, a.name),
+          h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': `Remove ${a.name} from favorites`, onclick: () => save((st.favoriteAccounts || []).filter((id) => id !== a.id)) }, icon('x', 16))))) : null,
+        others.length ? (() => {
+          const sel = h('select', { 'aria-label': `Add a favorite: ${label.toLowerCase()}`, onchange: (e) => { if (e.target.value) save([...(st.favoriteAccounts || []), e.target.value]); } },
+            h('option', { value: '' }, favs.length ? 'Add another…' : 'Add a favorite…'),
+            others.map((a) => h('option', { value: a.id }, a.name)));
+          return sel;
+        })() : null);
+    }));
+  return card;
 }
 
 function editAlias(a) {
@@ -845,11 +885,11 @@ function viewOutbox(params) {
     if (params.get('edit')) {
       const it = items.find((x) => x.id === params.get('edit'));
       if (it) {
-        const model = modelFromSplits(it.payload.transactions, it.payload.group_title);
+        const model = modelFromSplits(it.payload.transactions, it.payload.group_title, S.ref);
         const form = transactionForm({
-          model, ref: S.ref, mode: 'new', recentDescriptions: recentDescriptions(), suggest: suggestFor,
-          onSubmit: async (m) => {
-            const r = await submitModel(m, { attachments: it.attachments || [] });
+          model, ref: S.ref, mode: 'new', recentDescriptions: recentDescriptions(), suggest: suggestFor, favorites: S.settings.favoriteAccounts,
+          onSubmit: async (m, ext) => {
+            const r = await submitModel(m, { attachments: [...(it.attachments || []), ...fileAttachments(ext.files)] });
             if (r.cancelled) return;
             await outDb.del(it.id);
             await countOutbox();
