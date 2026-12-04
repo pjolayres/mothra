@@ -26,10 +26,21 @@ const accounts = [
   { id: '5', attributes: { name: 'Starbucks', type: 'expense', active: true } },
   { id: '6', attributes: { name: 'Employer Inc', type: 'revenue', active: true } },
   { id: '7', attributes: { name: 'Car loan', type: 'liabilities', liability_type: 'loan', currency_code: 'PHP', active: true } },
+  { id: '8', attributes: { name: 'General Expenses', type: 'expense', active: true } },
+  { id: '9', attributes: { name: 'Dollar Wallet', type: 'asset', account_role: 'defaultAsset', currency_code: 'USD', active: true } },
 ];
+const currencies = [
+  ['PHP', 'Philippine Peso', '₱', 2, true, true],
+  ['USD', 'US Dollar', '$', 2, true],
+  ['JPY', 'Japanese yen', '¥', 0, true],
+  ['EUR', 'Euro', '€', 2, true],
+  ['GBP', 'British Pound', '£', 2, false], // disabled: not offered
+].map(([code, name, symbol, decimal_places, enabled, primary = false], i) => ({ id: String(i + 1), attributes: { code, name, symbol, decimal_places, enabled, primary } }));
+const bills = [{ id: '1', attributes: { name: 'Netflix', active: true } }, { id: '2', attributes: { name: 'Old gym', active: false } }];
+const piggyBanks = [{ id: '1', attributes: { name: 'New phone' } }];
 const categories = ['Food', 'Shopping', 'Personal care', 'Transport'].map((n, i) => ({ id: String(i + 1), attributes: { name: n } }));
 const budgets = [{ id: '1', attributes: { name: 'Groceries', active: true } }, { id: '2', attributes: { name: 'Fun', active: true } }];
-const tags = [{ id: '1', attributes: { tag: 'shopee' } }];
+const tags = ['shopee', 'Accommodation', 'delivery', 'Boracay 2024', 'Boracay 2026', 'Japan 2026', 'Europe 2023'].map((tag, i) => ({ id: String(i + 1), attributes: { tag } }));
 const groups = [];
 
 const CORS = {
@@ -77,6 +88,9 @@ async function handle(req, res) {
     if (p === '/categories') return send(res, 200, paginate(categories, url));
     if (p === '/budgets') return send(res, 200, paginate(budgets, url));
     if (p === '/tags') return send(res, 200, paginate(tags, url));
+    if (p === '/currencies') return send(res, 200, paginate(currencies, url));
+    if (p === '/bills') return send(res, 200, paginate(bills, url));
+    if (p === '/piggy-banks') return send(res, 200, paginate(piggyBanks, url));
     if (p === '/search/transactions') {
       const q = url.searchParams.get('query') || '';
       const m = q.match(/external_id_is:"(.+)"/);
@@ -93,6 +107,7 @@ async function handle(req, res) {
         if (!t.description) errors[`transactions.${i}.description`] = ['Description is required.'];
         if (t.type === 'withdrawal' && !['asset', 'liabilities'].includes(acc(t.source_id)?.attributes.type)) errors[`transactions.${i}.source_id`] = ['Bad source account.'];
         if (t.type === 'transfer' && acc(t.destination_id)?.attributes.type !== 'asset') errors[`transactions.${i}.destination_id`] = ['Bad destination.'];
+        if (t.foreign_currency_code && !(parseFloat(t.foreign_amount) > 0)) errors[`transactions.${i}.foreign_amount`] = ['The foreign amount is required.'];
       });
       if (Object.keys(errors).length) return send(res, 422, { message: 'The given data was invalid.', errors });
       const key = JSON.stringify(b.transactions.map((t) => [t.type, t.amount, t.description, t.date, t.source_id, t.destination_id, t.destination_name]));
@@ -108,7 +123,9 @@ async function handle(req, res) {
             transaction_journal_id: String(nextJournal++),
             source_name: t.source_name || acc(t.source_id)?.attributes.name,
             destination_name: t.destination_name || acc(t.destination_id)?.attributes.name,
-            currency_code: 'PHP',
+            currency_code: acc(t.type === 'deposit' ? t.destination_id : t.source_id)?.attributes.currency_code || 'PHP',
+            foreign_amount: t.foreign_amount ?? null,
+            foreign_currency_code: t.foreign_currency_code ?? null,
           })),
         },
       };

@@ -35,7 +35,7 @@ test('templates: one-tap save with undo, and a template that asks for the amount
   await page.getByLabel('Amount', { exact: true }).fill('150');
   await page.getByLabel('Paid from').selectOption({ label: 'My Savings' });
   await page.getByLabel('Description').fill('Coffee');
-  await page.getByLabel('Paid to').fill('Starbucks');
+  await page.getByLabel('Paid to').selectOption({ label: 'Starbucks' });
   await page.getByLabel('Category').fill('Food');
   await page.getByText('One-tap save').click();
   await page.getByRole('button', { name: 'Save template' }).click();

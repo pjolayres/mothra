@@ -28,6 +28,7 @@ const SHELL_FILES = [
   './js/ocr.js',
   './js/ocr-params.js',
   './js/secure-store.js',
+  './js/tag-input.js',
   './js/util.js',
   './js/version.js',
   './js/recognition/index.js',
