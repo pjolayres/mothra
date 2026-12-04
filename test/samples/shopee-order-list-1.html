@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="_phone.css">
+<style>
+  .top { background:#fff; padding: 8px 14px 10px; display:flex; align-items:center; gap:14px; font-size:22px; }
+  .top .arrow { color:#ee4d2d; font-size:26px; }
+  .tabs { background:#fff; display:flex; gap:22px; padding: 10px 14px; font-size:15px; border-bottom:1px solid #eee; white-space:nowrap; overflow:hidden; }
+  .tabs .on { color:#ee4d2d; border-bottom:2px solid #ee4d2d; padding-bottom:6px; }
+  .card { background:#fff; margin:8px 8px 0; border-radius:10px; padding:12px 12px 14px; }
+  .hdr { display:flex; align-items:center; gap:8px; font-size:15px; }
+  .badge { background:#ee4d2d; color:#fff; font-size:12px; padding:1px 5px; border-radius:2px; font-weight:600; }
+  .badge.mall { background:#d0011b; }
+  .live { background:#ee4d2d; color:#fff; font-size:11px; padding:1px 4px; border-radius:2px; }
+  .status { margin-left:auto; color:#ee4d2d; font-size:15px; }
+  .item { display:flex; gap:10px; margin-top:10px; }
+  .thumb { width:72px; height:72px; flex:none; border:1px solid #eee; border-radius:4px; background:linear-gradient(135deg,#e9dccb,#b9a58c); position:relative; overflow:hidden; }
+  .thumb span { position:absolute; left:4px; bottom:3px; font-size:8px; color:#fff; background:#0007; padding:0 2px; }
+  .thumb i { position:absolute; width:30px; height:30px; border-radius:50%; background:#6d5847; top:14px; left:18px; }
+  .body { flex:1; min-width:0; font-size:14.5px; }
+  .title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .var { color:#888; font-size:13px; margin-top:2px; }
+  .price { text-align:right; margin-top:14px; font-size:14.5px; }
+  .price s { color:#aaa; font-size:13px; margin-right:4px; }
+  .more { text-align:center; color:#888; font-size:14px; margin-top:8px; }
+  .total { text-align:right; font-size:15px; margin-top:8px; }
+  .delivery { background:#effaf6; color:#26aa99; border-radius:6px; padding:10px 12px; margin-top:10px; font-size:15px; }
+  .btn { margin-left:auto; margin-top:10px; border:1px solid #ccc; border-radius:4px; padding:8px 12px; width:max-content; font-size:14px; }
+</style>
+<div class="bar"></div>
+<div class="top"><span class="arrow">←</span> My Purchases</div>
+<div class="tabs"><span>All</span><span>To Pay</span><span class="on">To Ship</span><span>To Receive</span><span>Completed</span><span>Return</span></div>
+
+<div class="card">
+  <div class="hdr"><span class="badge">Preferred</span> Sunny Home Store <span class="status">To Ship</span></div>
+  <div class="item"><div class="thumb"><i></i><span>NEW</span></div>
+    <div class="body"><div class="title">Bamboo Cutting Board Set 3pcs Kitchen Chopping Board</div>
+      <div class="row var"><span>Natural</span><span>x1</span></div>
+      <div class="price"><s>₱899</s>₱649</div></div></div>
+  <div class="total">Total 1 item: ₱598</div>
+  <div class="delivery">Expected delivery: 7 Dec</div>
+  <div class="btn">Contact Seller</div>
+</div>
+
+<div class="card">
+  <div class="hdr"><span class="badge mall">Mall</span> Acme Electronics PH <span class="live">▮▮ LIVE</span><span class="status">To Ship</span></div>
+  <div class="item"><div class="thumb" style="background:linear-gradient(135deg,#dfe7f1,#9fb3c8)"><i style="background:#fff"></i><span>65W</span></div>
+    <div class="body"><div class="title">USB-C Fast Charger 65W GaN Dual Port Wall Adapter</div>
+      <div class="row var"><span>White</span><span>x2</span></div>
+      <div class="price"><s>₱1,299</s>₱1,099</div></div></div>
+  <div class="more">View More ⌄</div>
+  <div class="total">Total 3 items: ₱2,746</div>
+  <div class="delivery">Expected delivery: 2 Dec - 7 Dec</div>
+  <div class="btn">Contact Seller</div>
+</div>
+
+<div class="card">
+  <div class="hdr"><span class="badge mall">Mall</span> Daily Care Official Store <span class="status">To Ship</span></div>
+  <div class="item"><div class="thumb" style="background:linear-gradient(135deg,#d7f0e5,#6fc3a0)"><i style="background:#2c7a5b"></i><span>150g</span></div>
+    <div class="body"><div class="title">Fresh Mint Toothpaste 150g</div>
+      <div class="row var"><span></span><span>x4</span></div>
+      <div class="price">₱95</div></div></div>
+  <div class="total">Total 4 items: ₱352</div>
+</div>
+<div style="height:30px"></div>

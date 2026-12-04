@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm test)",
+      "Bash(npm test *)",
+      "Bash(npm run test:e2e)",
+      "Bash(npm run test:e2e *)",
+      "Bash(npm run test:all)",
+      "Bash(npm run ocr *)",
+      "Bash(npm run samples)",
+      "Bash(npm run samples *)",
+      "Bash(npx playwright test *)",
+      "Bash(node --test *)",
+      "Bash(node --check *)"
+    ]
+  }
+}

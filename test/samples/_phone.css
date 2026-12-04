@@ -1,0 +1,7 @@
+/* Shared look for synthetic phone screenshots (rendered at 393px × 2.75 = 1081px wide). */
+* { box-sizing: border-box; }
+body { margin: 0; width: 393px; font-family: "Roboto", "Noto Sans", "DejaVu Sans", Arial, sans-serif; color: #222; background: #f5f5f5; }
+.bar { height: 44px; background: #fff; }
+.muted { color: #888; }
+.right { text-align: right; }
+.row { display: flex; justify-content: space-between; align-items: center; }

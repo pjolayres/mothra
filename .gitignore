@@ -1,0 +1,11 @@
+node_modules/
+test-results/
+playwright-report/
+.DS_Store
+
+# Real screenshots and their OCR output contain personal data. Never commit them.
+test/fixtures/private/*
+!test/fixtures/private/README.md
+
+# Personal Claude Code overrides
+.claude/settings.local.json
